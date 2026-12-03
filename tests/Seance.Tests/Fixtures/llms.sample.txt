@@ -1,0 +1,25 @@
+# Sample Catalog
+
+> Synthetic sample for tests.
+
+## Install
+
+- Any agent, one skill: `npx skills add arm-pz/<skill>`
+
+## Alpha Section
+
+- [findable](https://skillsmith.tech/findable/): Sets up discovery for a repo.
+- [publish-pipeline](https://skillsmith.tech/publish-pipeline/): Publishes a site.
+- [upstream-check](https://skillsmith.tech/upstream-check/): Checks upstream.
+- [get-indexed](https://skillsmith.tech/get-indexed/): Pings search engines.
+- [web-preflight](https://skillsmith.tech/web-preflight/): Checks a live site.
+- [consistent-code-review](https://skillsmith.tech/consistent-code-review/): Reviews a PR.
+- [address-findings](https://skillsmith.tech/address-findings/): Fixes findings.
+- [tune-skill-mod](https://skillsmith.tech/tune-skill-mod/): Arms on SKILL.md edits.
+- [Bad Slug!](https://skillsmith.tech/bad/): Should be skipped.
+- [evil](https://evil.example.com/evil/): Wrong host, skipped.
+
+## Workflows
+
+- [Get found](https://skillsmith.tech/workflows/get-found/) (Workflow 2 · get-found): findable -> publish-pipeline -> upstream-check -> get-indexed
+- [Launch safely](https://skillsmith.tech/workflows/launch-safely/) (Workflow 3 · launch-safely): web-preflight -> pre-ship-security-red-team -> release-gate-chair or release-gate-validator

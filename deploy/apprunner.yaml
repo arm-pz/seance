@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Seance on AWS App Runner (container image from ECR). App Runner's managed .NET runtime
+  stops at .NET 6, so Seance (.NET 9) deploys as an image. Creates the service, its IAM roles,
+  and an optional DynamoDB table (TTL) for ownership-verification tokens.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: Full ECR image URI, e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/seance:latest
+  UseDynamoTokens:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: Store verification tokens in DynamoDB (survives restarts, works with more than one instance).
+  GitHubTokenSecretArn:
+    Type: String
+    Default: ''
+    Description: Optional Secrets Manager ARN holding a GitHub token (raises the GitHub API limit from 60 to 5000 requests/hour).
+  Cpu:
+    Type: String
+    Default: '0.25 vCPU'
+  Memory:
+    Type: String
+    Default: '0.5 GB'
+
+Conditions:
+  Dynamo: !Equals [!Ref UseDynamoTokens, 'true']
+  HasGitHubSecret: !Not [!Equals [!Ref GitHubTokenSecretArn, '']]
+
+Resources:
+  TokenTable:
+    Type: AWS::DynamoDB::Table
+    Condition: Dynamo
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  EcrAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: build.apprunner.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSAppRunnerServicePolicyForECRAccess
+
+  # Least privilege: item-level access to the token table and read of the one GitHub secret, nothing else.
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: tasks.apprunner.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: seance-runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - !If
+                - Dynamo
+                - Effect: Allow
+                  Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                  Resource: !GetAtt TokenTable.Arn
+                - !Ref AWS::NoValue
+              - !If
+                - HasGitHubSecret
+                - Effect: Allow
+                  Action: secretsmanager:GetSecretValue
+                  Resource: !Ref GitHubTokenSecretArn
+                - !Ref AWS::NoValue
+              - Effect: Allow
+                Action: sts:GetCallerIdentity
+                Resource: '*'
+
+  Service:
+    Type: AWS::AppRunner::Service
+    Properties:
+      ServiceName: !Sub '${AWS::StackName}'
+      SourceConfiguration:
+        AutoDeploymentsEnabled: false
+        AuthenticationConfiguration:
+          AccessRoleArn: !GetAtt EcrAccessRole.Arn
+        ImageRepository:
+          ImageIdentifier: !Ref ImageUri
+          ImageRepositoryType: ECR
+          ImageConfiguration:
+            Port: '8080'
+            RuntimeEnvironmentVariables:
+              - { Name: SEANCE_BEHIND_PROXY, Value: 'true' }
+              - { Name: SEANCE_TOKEN_STORE, Value: !If [Dynamo, dynamodb, memory] }
+              - { Name: SEANCE_TOKEN_TABLE, Value: !If [Dynamo, !Ref TokenTable, unused] }
+            RuntimeEnvironmentSecrets: !If
+              - HasGitHubSecret
+              - [{ Name: GITHUB_TOKEN, Value: !Ref GitHubTokenSecretArn }]
+              - !Ref AWS::NoValue
+      InstanceConfiguration:
+        Cpu: !Ref Cpu
+        Memory: !Ref Memory
+        InstanceRoleArn: !GetAtt InstanceRole.Arn
+      HealthCheckConfiguration:
+        Protocol: HTTP
+        Path: /healthz
+        Interval: 10
+        Timeout: 5
+        HealthyThreshold: 1
+        UnhealthyThreshold: 3
+
+Outputs:
+  ServiceUrl:
+    Description: Public HTTPS URL of Seance
+    Value: !Sub 'https://${Service.ServiceUrl}'
+  TokenTableName:
+    Condition: Dynamo
+    Value: !Ref TokenTable

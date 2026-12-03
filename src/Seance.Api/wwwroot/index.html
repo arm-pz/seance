@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seance · Pre-Ship Autopsy Room</title>
+  <meta name="description" content="Diagnose a public GitHub repo or a live site you own, then get a pruned graph of SkillSmith skills to fix what Seance finds.">
+  <meta property="og:title" content="Seance · Pre-Ship Autopsy Room">
+  <meta property="og:description" content="Autopsy your repo before you ship. Remediation routes to skillsmith.tech.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308090b'/%3E%3Cpath d='M16 5c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z' fill='%23ff4d5e'/%3E%3Crect x='11' y='23' width='10' height='3' rx='1' fill='%23d7dce2'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/tailwind-config.js"></script>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="min-h-screen bg-room text-ink antialiased">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">Skip to content</a>
+
+  <header class="border-b border-line">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <div class="flex items-center gap-3">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z" fill="#ff4d5e"/><rect x="11" y="23" width="10" height="3" rx="1" fill="#d7dce2"/></svg>
+        <div>
+          <h1 class="text-lg font-semibold tracking-[0.25em]">SEANCE</h1>
+          <p class="text-xs text-muted">Pre-ship autopsy room</p>
+        </div>
+      </div>
+      <nav class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" aria-label="SkillSmith links">
+        <a class="hover:text-ink" href="https://skillsmith.tech/" target="_blank" rel="noopener">skillsmith.tech</a>
+        <a class="hover:text-ink" href="https://github.com/arm-pz/caffeinity-skills" target="_blank" rel="noopener">caffeinity-skills</a>
+        <a class="hover:text-ink" href="https://github.com/arm-pz/pr-graph" target="_blank" rel="noopener">pr-graph</a>
+      </nav>
+      <div id="catalog-status" class="text-xs" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <main id="main" class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+    <section aria-labelledby="start-h" class="rounded-xl border border-line bg-panel p-5 lamp">
+      <h2 id="start-h" class="text-xl font-semibold">Lay the patient on the table</h2>
+      <p class="mt-1 max-w-3xl text-sm text-muted">Seance reads, diagnoses and plans. It never fixes anything. Every fix is a SkillSmith skill you run yourself.</p>
+
+      <div role="tablist" aria-label="Autopsy type" class="mt-5 flex gap-1 border-b border-line">
+        <button role="tab" id="tab-repo" aria-controls="panel-repo" aria-selected="true" class="tab">Public repo</button>
+        <button role="tab" id="tab-url" aria-controls="panel-url" aria-selected="false" tabindex="-1" class="tab">Live site (ownership verified)</button>
+      </div>
+
+      <div id="panel-repo" role="tabpanel" aria-labelledby="tab-repo" class="pt-4">
+        <form id="repo-form" class="flex flex-col gap-3 sm:flex-row" autocomplete="off">
+          <label class="sr-only" for="repo-input">GitHub repository</label>
+          <input id="repo-input" name="repo" class="field flex-1" placeholder="owner/repo or https://github.com/owner/repo" required maxlength="300" spellcheck="false">
+          <button class="btn-primary" id="repo-go">Begin autopsy</button>
+        </form>
+        <p class="mt-2 text-xs text-muted">Public repositories only. No signup. Read-only.</p>
+      </div>
+
+      <div id="panel-url" role="tabpanel" aria-labelledby="tab-url" class="hidden pt-4">
+        <form id="domain-form" class="flex flex-col gap-3 sm:flex-row" autocomplete="off">
+          <label class="sr-only" for="domain-input">Domain you own</label>
+          <input id="domain-input" name="domain" class="field flex-1" placeholder="your-domain.com" required maxlength="253" spellcheck="false">
+          <button class="btn-secondary" id="domain-init">Get verification token</button>
+        </form>
+        <div id="verify-box" class="mt-4 hidden space-y-3 rounded-lg border border-line bg-black/30 p-4 text-sm"></div>
+        <p class="mt-2 text-xs text-muted">Seance scans only domains you prove you own, from this browser session. It never follows redirects to other hosts.</p>
+      </div>
+      <div id="start-error" class="mt-3 hidden rounded-lg border border-crit/50 bg-crit/10 p-3 text-sm text-crit" role="alert"></div>
+    </section>
+
+    <section id="report-section" class="hidden" aria-labelledby="report-h" tabindex="-1">
+      <h2 id="report-h" class="mb-3 text-xl font-semibold">Autopsy report</h2>
+      <div id="reports" class="space-y-6"></div>
+    </section>
+
+    <section id="graph-section" class="hidden" aria-labelledby="graph-h">
+      <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="graph-h" class="text-xl font-semibold">Remediation graph</h2>
+          <p class="text-sm text-muted">Planned live from SkillSmith. Click a node for its page, artifact contract and install command. Toggle nodes to prune.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="copy-installs" class="btn-secondary">Copy install commands</button>
+          <button id="export-bundle" class="btn-primary">Download .kiro bundle</button>
+        </div>
+      </div>
+      <div id="graph-warnings" class="mb-3 space-y-1 text-sm"></div>
+      <div class="grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <div id="graph-wrap" class="graph-wrap rounded-xl border border-line bg-panel" aria-label="Remediation graph"></div>
+        <aside id="node-panel" class="rounded-xl border border-line bg-panel p-4 text-sm" aria-live="polite"></aside>
+      </div>
+      <p id="export-status" class="mt-2 text-sm text-muted" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="mx-auto max-w-6xl border-t border-line px-4 py-6 text-xs text-muted">
+    Seance is MIT licensed. Skills, workflows and counts shown here are fetched live from
+    <a class="underline" href="https://skillsmith.tech/" target="_blank" rel="noopener">skillsmith.tech</a>; Seance stores no copies.
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

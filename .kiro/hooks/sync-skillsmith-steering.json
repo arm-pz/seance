@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Sync SkillSmith Steering",
+      "description": "Kiro IDE 1.0+ form of sync-skillsmith-steering.kiro.hook: re-checks the graph steering file against the live SkillSmith catalogue after the agent saves it.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/steering/skillsmith-graph\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "The file .kiro/steering/skillsmith-graph.md changed. For each skill slug listed, call the Seance MCP tool `skillsmith_search` to confirm it still exists in the live catalogue. Update any skillsmith.tech URL or `npx skills add` command that is out of date, and report slugs that no longer exist. Do not paste SKILL.md content into the file; keep links only."
+      }
+    }
+  ]
+}

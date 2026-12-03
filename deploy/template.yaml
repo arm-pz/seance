@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Seance on AWS Lambda behind an HTTP API (one function serves the API and the static UI).
+  Verification tokens live in DynamoDB with TTL, because Lambda instances do not share memory.
+  Build the artifact first: ./deploy/deploy.sh does it for you.
+
+Parameters:
+  GitHubToken:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional GitHub token with no scopes (public read only). Raises the GitHub API limit from 60 to 5000 requests/hour. Stored as a KMS-encrypted Lambda environment variable.
+  ReservedConcurrency:
+    Type: Number
+    Default: 10
+    Description: Caps concurrent instances, which bounds both cost and outbound scan volume.
+
+Globals:
+  Function:
+    Timeout: 29
+    MemorySize: 1024
+    Architectures: [x86_64]
+
+Resources:
+  TokenTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  SeanceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Seance pre-ship autopsy room (API + UI)
+      CodeUri: ../artifacts/lambda
+      Handler: bootstrap
+      Runtime: provided.al2023
+      ReservedConcurrentExecutions: !Ref ReservedConcurrency
+      Environment:
+        Variables:
+          SEANCE_TOKEN_STORE: dynamodb
+          SEANCE_TOKEN_TABLE: !Ref TokenTable
+          GITHUB_TOKEN: !Ref GitHubToken
+      Policies:
+        # Item-level access to the one token table. Nothing else (logging comes from the basic execution role).
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+              Resource: !GetAtt TokenTable.Arn
+      Events:
+        Root:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /, Method: ANY }
+        Proxy:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/{proxy+}", Method: ANY }
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+Outputs:
+  SeanceUrl:
+    Description: Public HTTPS URL of Seance
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/'
+  TokenTableName:
+    Value: !Ref TokenTable

@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Pre-Ship Autopsy",
+  "description": "Runs the Seance repo autopsy via MCP before shipping and reports Critical findings.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before shipping, call the Seance MCP tool `seance_repo_autopsy` with this repository's GitHub URL (read it from `git remote get-url origin`). Show the vitality score and every Critical and Warning finding. Then call `seance_plan_graph` with the report and list the SkillSmith nodes in topological order with their skillsmith.tech links. Do not fix anything yourself; stop and ask the user which nodes to run. If the MCP server is unavailable, say so instead of guessing."
+  }
+}
