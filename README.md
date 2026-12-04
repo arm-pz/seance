@@ -135,7 +135,7 @@ dotnet run --project src/Seance.Mcp -- --http        # Streamable HTTP on http:/
 | `seance_plan_graph(autopsyReport)` | Pruned topological DAG with typed edge contracts |
 | `seance_generate_kiro_bundle(graphNodes[], edges?, target?, seanceHome?)` | The four `/.kiro` files as JSON |
 
-Kiro config (`.kiro/settings/mcp.json`); the exported bundle contains the same block:
+To use Seance in this repo with Kiro, copy [`docs/kiro-mcp.json`](docs/kiro-mcp.json) to `.kiro/settings/mcp.json` (the two hooks call these tools). The exported bundle already ships a `.kiro/settings/mcp.json` with this shape, pointing at your Seance checkout:
 
 ```json
 {
