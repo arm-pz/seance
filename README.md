@@ -151,6 +151,10 @@ To use Seance in this repo with Kiro, copy [`docs/kiro-mcp.json`](docs/kiro-mcp.
 
 The HTTP transport binds to loopback by default because it has no authentication. URL scanning is not exposed over MCP, since ownership verification is tied to a web client.
 
+## Demo video
+
+[docs/demo/seance-demo.webm](docs/demo/seance-demo.webm) (60 s, recorded from the running app: live catalogue, repo autopsy, graph, bundle export, ownership refusal).
+
 ## Demo script (about 3 minutes)
 
 1. Open the app. The header shows **Catalogue Live** and the live skill, mod and workflow counts from skillsmith.tech.
