@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "seance": {
+      "command": "dotnet",
+      "args": ["run", "--project", "src/Seance.Mcp", "-c", "Release"],
+      "disabled": false,
+      "autoApprove": ["skillsmith_search", "skillsmith_get_skill", "seance_repo_autopsy", "seance_plan_graph"]
+    }
+  }
+}
